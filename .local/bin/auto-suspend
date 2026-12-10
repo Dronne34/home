@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+
+# 0. Nu bloca/suspenda dacă se redă sunet (protecție suplimentară)
+if pactl list sink-inputs 2>/dev/null | grep -q "Corked: no"; then
+    exit 0
+fi
+
+
+output=$(xrandr | awk '/ connected/{print $1; exit}')
+current_brightness=$(xrandr --current --verbose | awk '/Brightness:/{print $2; exit}')
+[ -z "$current_brightness" ] && current_brightness=1.0
+
+restore_brightness() {
+    xrandr --output "$output" --brightness "$current_brightness"
+}
+
+trap 'restore_brightness' INT TERM EXIT
+
+# 1. Scade luminozitatea lin până la 0.30
+for val in 0.95 0.90 0.85 0.80 0.75 0.70 0.65 0.60 0.55 0.50 0.45 0.40 0.35 0.30; do
+    xrandr --output "$output" --brightness "$val"
+    sleep 0.03
+done
+
+# 2. Așteaptă 5 secunde; dacă miști mouse-ul sau apeși o tastă în acest timp, anulează tot și revine la normal
+if timeout 5 xinput test-xi2 --root | grep -m 1 -E "RawKeyPress|RawMotion|RawButtonPress" >/dev/null; then
+    exit 0
+fi
+
+# 3. Ridică luminozitatea înapoi și pornește betterlockscreen în fundal
+restore_brightness
+betterlockscreen --lock blur &
+
+# 4. Așteaptă 5 secunde și pune laptopul în suspend
+sleep 5
+systemctl suspend

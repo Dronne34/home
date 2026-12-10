@@ -1,0 +1,12 @@
+#!/bin/bash
+file="$HOME/.config/bookmarks/bookmarks"
+cache="$HOME/.cache"
+entry="$(cat $file | dmenu -l 15)";
+if [ "$entry" != "" ]; then
+  url=$(echo $entry | awk '{print $1}')
+  #echo $url
+# qutebrowser $url  &
+ brave --user-data-dir=$cache/DIR_WEB $url &
+ # chromium --user-data-dir=/tmp/DIR --incognito $url &
+ # vivaldi --user-data-dir=/tmp/DIR --incognito $url &
+fi

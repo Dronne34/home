@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+
+hyprctl dispatch killactive
+sleep 0.1
+
+NEXT_WS=$(hyprctl workspaces -j | python3 -c '
+import sys, json, subprocess
+ws = json.load(sys.stdin)
+active = json.loads(subprocess.check_output(["hyprctl", "activeworkspace", "-j"]))
+if active["windows"] == 0:
+    occupied = sorted([w["id"] for w in ws if w["windows"] > 0 and w["id"] > 0])
+    if occupied:
+        print(occupied[0])
+')
+
+if [ -n "$NEXT_WS" ]; then
+    hyprctl dispatch workspace "$NEXT_WS"
+fi

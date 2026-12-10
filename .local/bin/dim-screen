@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+
+# Detectează ecranul conectat și luminozitatea actuală
+output=$(xrandr | awk '/ connected/{print $1; exit}')
+current_brightness=$(xrandr --current --verbose | awk '/Brightness:/{print $2; exit}')
+[ -z "$current_brightness" ] && current_brightness=1.0
+
+set_brightness() {
+    xrandr --output "$output" --brightness "$1"
+}
+
+restore_brightness() {
+    set_brightness "$current_brightness"
+}
+
+# Restaurează luminozitatea automat la ieșire sau oprire (kill)
+trap 'restore_brightness' INT TERM EXIT
+
+# Scade luminozitatea lin până la 0.30
+for val in 0.95 0.90 0.85 0.80 0.75 0.70 0.65 0.60 0.55 0.50 0.45 0.40 0.35 0.30; do
+    set_brightness "$val"
+    sleep 0.03
+done
+
+# Așteaptă orice activitate (tastatură, mouse sau touchpad) și iese (declanșând restore_brightness)
+xinput test-xi2 --root | grep -m 1 -E "RawKeyPress|RawMotion|RawButtonPress" >/dev/null

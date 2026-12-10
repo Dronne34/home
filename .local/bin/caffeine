@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+sleep 2
+locked_disabled=false
+
+while true; do
+    if pactl list sink-inputs 2>/dev/null | grep -q "Corked: no"; then
+        if [ "$locked_disabled" = false ]; then
+            xautolock -disable
+            locked_disabled=true
+        fi
+    else
+        if [ "$locked_disabled" = true ]; then
+            xautolock -enable
+            xautolock -reset
+            locked_disabled=false
+        fi
+    fi
+    sleep 15
+done

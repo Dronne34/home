@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+
+# Actualizează bara dwmblocks instantaneu
+pkill -RTMIN+12 dwmblocks
+
+# Citește procentul exact de luminozitate
+lgt=$(light -G | cut -d '.' -f 1)
+
+# Trimite notificarea în dunst (cu bară de progres inclusă!)
+notify-send -i "whitebalance" -r 3456 -t 1200 -h int:value:"$lgt" "Luminozitate" "${lgt}%"
