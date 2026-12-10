@@ -2,8 +2,8 @@
 # Any customization should be done in ~/.gtkrc-2.0.mine instead.
 
 include "/home/dell/.gtkrc-2.0.mine"
-gtk-theme-name="Arc-Dark"
-gtk-icon-theme-name="Arc"
+gtk-theme-name=Arc-Dark
+gtk-icon-theme-name="Papirus-Dark"
 gtk-font-name="Cantarell 13"
 gtk-cursor-theme-name="Bibata-Modern-Ice"
 gtk-cursor-theme-size=0
