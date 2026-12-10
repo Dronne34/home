@@ -10,19 +10,27 @@
 # exec xset dpms 200 300 360 &
 # exec xfce4-power-manager --daemon &
 #xrandr --output eDP1 --brightness 1.2 &
-exec xset -dpms &
-# exec ~/.local/bin/loop.sh &
-exec xautolock -locker "betterlockscreen --lock blur" -time 5 -notifier "dim-screen" -corners "0--0" -cornersize "200" -notify "240" -killtime 10 -killer "systemctl suspend" &
-# dbus-update-activation-environment --systemd DBUS_SESSION_BUS_ADDRESS DISPLAY XAUTHORITY &
-exec /usr/lib/mate-polkit/polkit-mate-authentication-agent-1 &
-exec picom --config  ~/.config/picom/picom.conf  &
-exec nitrogen --restore &
-exec xrandr -s 1920x1080 &
-exec xrdb -merge ~/.Xresources  &
-exec chmod u+x ~/.local/bin/* &
-exec eval "$(ssh-agent -s)"  &
-exec sxhkd &    
-exec dunst &
-exec dwmblocks & 
-exec ~/.local/bin/relaunch 
+#!/bin/sh
+
+# 1. Setări de sistem, rezoluție și culori (fără & ca să se termine înainte de restul)
+xrandr -s 1920x1080
+xrdb -merge ~/.Xresources
+xset -dpms
+chmod u+x ~/.local/bin/*
+
+# 2. Wallpaper-ul (se pune DUPĂ xrandr)
+feh --bg-fill "$HOME/.config/screen/desktop.jpg" &
+
+# 3. Agenți și servicii de fundal
+eval "$(ssh-agent -s)"
+/usr/lib/mate-polkit/polkit-mate-authentication-agent-1 &
+picom --config ~/.config/picom/picom.conf &
+xautolock -locker "betterlockscreen --lock blur" -time 5 -notifier "dim-screen" -corners "0--0" -cornersize "200" -notify "240" -killtime 10 -killer "systemctl suspend" &
+sxhkd &
+dunst &
+dwmblocks &
+# ~/.local/bin/relaunch &
+
+# 4. Pornirea managerului de ferestre (singurul cu exec)
 exec dwm
+
