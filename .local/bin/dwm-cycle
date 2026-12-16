@@ -1,0 +1,33 @@
+#!/bin/sh
+
+# Ia lista tuturor ID-urilor ferestrelor deschise pe toate spațiile
+wins=$(wmctrl -l | awk '{print $1}')
+[ -z "$wins" ] && exit 0
+
+# Află ID-ul ferestrei active în acest moment
+active=$(xprop -root _NET_ACTIVE_WINDOW | awk '{print $5}')
+
+# Normalizează formatul ID-ului (ex: 0x01e00003) pentru comparare exactă
+active_dec=$(printf "%d" "$active" 2>/dev/null)
+
+first=""
+found=0
+
+for w in $wins; do
+    [ -z "$first" ] && first="$w"
+    w_dec=$(printf "%d" "$w" 2>/dev/null)
+
+    if [ "$found" -eq 1 ]; then
+        # Sare la următoarea fereastră și comută automat spațiul ei
+        wmctrl -i -a "$w"
+        exit 0
+    fi
+
+    if [ "$w_dec" = "$active_dec" ]; then
+        found=1
+    fi
+done
+
+# Dacă era ultima fereastră din listă (sau niciuna activă), sare la prima
+wmctrl -i -a "$first"
+
