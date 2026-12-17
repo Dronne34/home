@@ -28,7 +28,7 @@ fi
 # set PATH so it includes user's private bin if it exists
 if [ -d "$HOME/.local/bin" ]; then
   PATH="$HOME/.local/bin:$PATH"
-fi
+# fi
 
 # set PATH so it includes user's private bin if it exists
 if [ -d "$HOME/.local/shell" ]; then
@@ -38,10 +38,10 @@ fi
 # MPD daemon start (if no other user instance exists)
 [ ! -s ~/.config/mpd/pid ] && mpd
 
-# if [ -z "${DISPLAY}" ] && [ "${XDG_VTNR}" = "1" ]; then
-#  exec startx
-# fi
-
-if [ -z "$WAYLAND_DISPLAY" ] && [ -z "$DISPLAY" ] && [ "$XDG_VTNR" = "1" ]; then
-  exec start-hyprland
+if [ -z "${DISPLAY}" ] && [ "${XDG_VTNR}" = "1" ]; then
+ exec startx
 fi
+
+# if [ -z "$WAYLAND_DISPLAY" ] && [ -z "$DISPLAY" ] && [ "$XDG_VTNR" = "1" ]; then
+  # exec start-hyprland
+# fi
