@@ -1,0 +1,9 @@
+#!/bin/sh
+color=$(gpick -s -o 2>/dev/null | grep -oE '#[0-9a-fA-F]{6}')
+
+if [ -n "$color" ]; then
+    printf "%s" "$color" | xclip -selection clipboard
+    notify-send "Color Picker" "Culoarea $color a fost copiată!"
+else
+    notify-send "Color Picker" "Selecție anulată."
+fi

@@ -7,6 +7,8 @@ export ZSH="$HOME/.oh-my-zsh"
 ZSH_THEME="powerlevel10k/powerlevel10k"
 HIST_STAMPS="mm/dd/yyyy"
 
+export EDITOR=nvim
+
 # Istoric Zsh
 export HISTFILE=~/.histfile
 export HISTSIZE=1000000
