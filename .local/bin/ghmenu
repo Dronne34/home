@@ -1,0 +1,289 @@
+#!/bin/bash
+
+EDITOR_CMD=${EDITOR:-nvim}
+command -v "$EDITOR_CMD" >/dev/null 2>&1 || EDITOR_CMD=nano
+
+confirm() {
+    local choice
+    choice=$(printf "No\nYes" | fzf --height=15% --layout=reverse --border --prompt="$1 > ")
+    [[ "$choice" == "Yes" ]]
+}
+
+select_repo() {
+    gh repo list --limit 100 --json nameWithOwner,visibility \
+        --jq '.[] | "\(.nameWithOwner) [\(.visibility)]"' | \
+    fzf --height=80% --layout=reverse --border \
+        --prompt="$1 > " \
+        --bind 'shift-up:preview-up,shift-down:preview-down,ctrl-u:preview-page-up,ctrl-d:preview-page-down' \
+        --preview 'repo=$(echo {} | awk "{print \$1}"); echo "=== FILES IN $repo ==="; gh api repos/$repo/contents --jq ".[].name" 2>/dev/null' \
+        --preview-window=right:50%:wrap | awk '{print $1}'
+}
+
+browse_and_edit() {
+    local repo="$1"
+    local path=""
+
+    while true; do
+        clear
+        local api_url="repos/$repo/contents"
+        [ -n "$path" ] && api_url="repos/$repo/contents/$path"
+
+        local items
+        items=$(gh api "$api_url" --jq '.[] | if .type == "dir" then "📁 \(.name)/" else "📄 \(.name)" end' 2>/dev/null)
+
+        local menu_list="⬅️  BACK (Up one level)"
+        [ -n "$items" ] && menu_list="$menu_list"$'\n'"$items"
+
+        local selected
+        selected=$(echo "$menu_list" | fzf --height=85% --layout=reverse --border \
+            --header="Repo: $repo | Path: /${path} | Shift+Up/Down = scroll preview" \
+            --prompt="Browse / Edit > " \
+            --bind 'shift-up:preview-up,shift-down:preview-down,ctrl-u:preview-page-up,ctrl-d:preview-page-down' \
+            --preview "
+                sel={}
+                if [[ \"\$sel\" == \"⬅️\"* ]]; then
+                    echo 'Go back to the previous folder or main menu.'
+                elif [[ \"\$sel\" == \"📁\"* ]]; then
+                    dir_name=\$(echo \"\$sel\" | sed 's/^📁 //;s/\/\$//')
+                    sub_path=\"${path:+$path/}\$dir_name\"
+                    echo \"=== FOLDER CONTENTS: \$sub_path ===\"
+                    gh api \"repos/$repo/contents/\$sub_path\" --jq '.[].name' 2>/dev/null
+                else
+                    file_name=\$(echo \"\$sel\" | sed 's/^📄 //')
+                    file_path=\"${path:+$path/}\$file_name\"
+                    gh api \"repos/$repo/contents/\$file_path\" --jq '.content' 2>/dev/null | base64 -d
+                fi
+            " \
+            --preview-window=right:60%:wrap)
+
+        [ -z "$selected" ] && break
+
+        if [[ "$selected" == "⬅️"* ]]; then
+            if [ -z "$path" ]; then
+                break
+            else
+                path=$(dirname "$path")
+                [ "$path" == "." ] && path=""
+            fi
+        elif [[ "$selected" == "📁"* ]]; then
+            local dir_name
+            dir_name=$(echo "$selected" | sed 's/^📁 //;s/\/$//')
+            path="${path:+$path/}$dir_name"
+        elif [[ "$selected" == "📄"* ]]; then
+            local file_name file_path
+            file_name=$(echo "$selected" | sed 's/^📄 //')
+            file_path="${path:+$path/}$file_name"
+
+            if confirm "Open '$file_name' for editing in $EDITOR_CMD?"; then
+                local json_data sha tmp_file
+                json_data=$(gh api "repos/$repo/contents/$file_path")
+                sha=$(echo "$json_data" | jq -r '.sha')
+                tmp_file=$(mktemp --suffix="_$file_name")
+
+                echo "$json_data" | jq -r '.content' | base64 -d > "$tmp_file"
+                local old_hash new_hash
+                old_hash=$(sha256sum "$tmp_file" | awk '{print $1}')
+
+                $EDITOR_CMD "$tmp_file"
+
+                new_hash=$(sha256sum "$tmp_file" | awk '{print $1}')
+                if [ "$old_hash" != "$new_hash" ]; then
+                    read -p "Commit message (leave empty to cancel) [Update $file_name]: " cmsg
+                    cmsg=${cmsg:-"Update $file_name"}
+                    local encoded_content
+                    encoded_content=$(base64 -w 0 "$tmp_file")
+
+                    gh api -X PUT "repos/$repo/contents/$file_path" \
+                        -f message="$cmsg" \
+                        -f content="$encoded_content" \
+                        -f sha="$sha" >/dev/null
+
+                    echo "Saved and pushed to GitHub successfully!"
+                    sleep 1
+                else
+                    echo "No changes detected."
+                    sleep 1
+                fi
+                rm -f "$tmp_file"
+            fi
+        fi
+    done
+}
+
+while true; do
+    clear
+    opt=$(printf "1. Browse & Edit files LIVE on GitHub\n2. Create NEW repo from current folder (init + push)\n3. Selective Commit & Push (pick files with Tab)\n4. Clone a repo locally\n5. Change repo visibility (Public / Private)\n6. DELETE a repo from GitHub\n7. Exit" | \
+          fzf --height=45% --layout=reverse --border --header="GitHub CLI Manager (gh) | Folder: $(basename "$(pwd)")" --prompt="Choose an action > ")
+
+    [ -z "$opt" ] && clear && exit 0
+
+    case "${opt:0:1}" in
+        1)
+            clear
+            repo=$(select_repo "Select repo to browse")
+            [ -n "$repo" ] && browse_and_edit "$repo"
+            ;;
+        2)
+            clear
+            reset_git=false
+            if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+                echo "⚠️  WARNING: This folder is already inside a Git repository!"
+                current_remote=$(git remote get-url origin 2>/dev/null)
+                [ -n "$current_remote" ] && echo "🔗 Currently linked to: $current_remote"
+                echo ""
+
+                git_mode=$(printf "Keep existing history (and link to new repo)\nDelete old history (start fresh, only my author info)" | \
+                           fzf --height=20% --layout=reverse --border --prompt="How to handle existing Git? > ")
+                [ -z "$git_mode" ] && continue
+                [[ "$git_mode" == "Delete"* ]] && reset_git=true
+                clear
+            fi
+
+            echo "📂 Files detected in $(pwd):"
+            ls -la --color=auto
+            echo "----------------------------------------"
+
+            read -p "New GitHub repository name (leave empty to cancel): " repo_name
+            [ -z "$repo_name" ] && continue
+            vis=$(printf "private\npublic" | fzf --height=15% --layout=reverse --border --prompt="Visibility > ")
+            [ -z "$vis" ] && continue
+
+            if confirm "Create '$repo_name' ($vis) and push current folder?"; then
+                if [ "$reset_git" = true ]; then
+                    rm -rf .git
+                    git init
+                    git branch -M main
+                elif ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+                    git init
+                    git branch -M main
+                fi
+
+                if [ -n "$(git status --porcelain)" ] || ! git rev-parse --verify HEAD >/dev/null 2>&1; then
+                    read -p "Commit message [Initial commit]: " msg
+                    msg=${msg:-"Initial commit"}
+                    git add .
+                    git commit -m "$msg"
+                fi
+
+                git remote remove origin 2>/dev/null
+                gh repo create "$repo_name" --"$vis" --source=. --remote=origin --push
+                read -p "Done! Press Enter..."
+            fi
+            ;;
+        3)
+            clear
+            if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+                echo "❌ This folder is not a Git repository yet! Use option 2 first."
+                read -p "Press Enter..."
+                continue
+            fi
+
+            repo_root=$(git rev-parse --show-toplevel)
+            commits_made=0
+
+            while true; do
+                clear
+                changes=$(git -C "$repo_root" status --porcelain)
+                if [ -z "$changes" ]; then
+                    echo "✅ No more uncommitted changes!"
+                    break
+                fi
+
+                selected_lines=$(echo "$changes" | fzf -m --height=75% --layout=reverse --border \
+                    --header="TAB = select | Shift+Up/Down = scroll preview | ENTER = confirm | ESC = back" \
+                    --prompt="Select files for commit > " \
+                    --bind 'shift-up:preview-up,shift-down:preview-down,ctrl-u:preview-page-up,ctrl-d:preview-page-down' \
+                    --preview "file=\$(echo {} | cut -c 4-); git -C \"$repo_root\" diff --color=always -- \"\$file\" 2>/dev/null | grep . || cat \"$repo_root/\$file\" 2>/dev/null" \
+                    --preview-window=right:60%:wrap)
+
+                [ -z "$selected_lines" ] && break
+
+                echo "Selected files:"
+                echo "$selected_lines" | cut -c 4-
+                echo "----------------------------------------"
+                read -p "Commit message (leave empty to go back): " msg
+                if [ -z "$msg" ]; then
+                    continue
+                fi
+
+                echo "$selected_lines" | cut -c 4- | while IFS= read -r f; do
+                    git -C "$repo_root" add -- "$f"
+                done
+
+                git -C "$repo_root" commit -m "$msg"
+                commits_made=$((commits_made + 1))
+
+                if [ -n "$(git -C "$repo_root" status --porcelain)" ]; then
+                    if ! confirm "Make ANOTHER separate commit for remaining files?"; then
+                        break
+                    fi
+                else
+                    break
+                fi
+            done
+
+            unpushed=$(git -C "$repo_root" log @{u}..HEAD --oneline 2>/dev/null)
+            if [ "$commits_made" -gt 0 ] || [ -n "$unpushed" ]; then
+                clear
+                echo "📦 Ready to push to GitHub:"
+                git -C "$repo_root" log @{u}..HEAD --oneline 2>/dev/null || git -C "$repo_root" log -n "$commits_made" --oneline
+                echo "----------------------------------------"
+                if confirm "Push all commits to GitHub now?"; then
+                    if git -C "$repo_root" push; then
+                        read -p "✅ Pushed successfully! Press Enter..."
+                    else
+                        echo ""
+                        echo "⚠️  Push rejected (GitHub has newer commits, e.g. from live editing)."
+                        if confirm "Sync remote changes (git pull --rebase --autostash) and push again?"; then
+                            git -C "$repo_root" pull --rebase --autostash && git -C "$repo_root" push
+                            read -p "✅ Synced and pushed! Press Enter..."
+                        else
+                            read -p "❌ Push cancelled. Press Enter..."
+                        fi
+                    fi
+                fi
+            else
+                read -p "Nothing to push. Press Enter..."
+            fi
+            ;;
+        4)
+            clear
+            repo=$(select_repo "Select repo to clone")
+            if [ -n "$repo" ]; then
+                if confirm "Clone '$repo' into current folder?"; then
+                    gh repo clone "$repo"
+                    read -p "Cloned! Press Enter..."
+                fi
+            fi
+            ;;
+        5)
+            clear
+            repo=$(select_repo "Change visibility")
+            if [ -n "$repo" ]; then
+                new_vis=$(printf "public\nprivate" | fzf --height=15% --layout=reverse --border --prompt="New visibility for $repo > ")
+                if [ -n "$new_vis" ] && confirm "Set '$repo' to $new_vis?"; then
+                    gh repo edit "$repo" --visibility "$new_vis"
+                    read -p "Updated! Press Enter..."
+                fi
+            fi
+            ;;
+        6)
+            clear
+            repo=$(select_repo "Select repo to DELETE")
+            if [ -n "$repo" ]; then
+                if confirm "WARNING: Permanently DELETE '$repo' from GitHub?"; then
+                    if ! gh repo delete "$repo" --yes 2>/dev/null; then
+                        echo "Requesting delete_repo permission on GitHub..."
+                        gh auth refresh -h github.com -s delete_repo
+                        gh repo delete "$repo" --yes
+                    fi
+                    read -p "Repository deleted! Press Enter..."
+                fi
+            fi
+            ;;
+        7)
+            clear
+            exit 0
+            ;;
+    esac
+done
