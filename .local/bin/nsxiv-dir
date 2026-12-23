@@ -1,0 +1,13 @@
+#!/bin/sh
+# Deschide toate imaginile din folderul pozei selectate, pornind de la ea
+target="$1"
+dir=$(dirname "$target")
+
+# Găsește toate imaginile din folder și poziționează indexul pe poza aleasă
+files=$(find "$dir" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" -o -iname "*.gif" -o -iname "*.bmp" \) | sort)
+count=$(echo "$files" | grep -n -F "$target" | cut -d: -f1)
+
+# Închide instanța anterioară de nsxiv dacă există deja una deschisă (opțional, decomentează linia de mai jos)
+# pkill -x nsxiv
+
+echo "$files" | nsxiv -a -i -n "${count:-1}"
