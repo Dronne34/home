@@ -222,11 +222,11 @@ while true; do
                 fi
             done
 
-            unpushed=$(git -C "$repo_root" log @{u}..HEAD --oneline 2>/dev/null)
+            unpushed=$(git --no-pager -C "$repo_root" log @{u}..HEAD --oneline 2>/dev/null)
             if [ "$commits_made" -gt 0 ] || [ -n "$unpushed" ]; then
                 clear
                 echo "📦 Ready to push to GitHub:"
-                git -C "$repo_root" log @{u}..HEAD --oneline 2>/dev/null || git -C "$repo_root" log -n "$commits_made" --oneline
+                git --no-pager -C "$repo_root" log @{u}..HEAD --oneline 2>/dev/null || git --no-pager -C "$repo_root" log -n "$commits_made" --oneline
                 echo "----------------------------------------"
                 if confirm "Push all commits to GitHub now?"; then
                     if git -C "$repo_root" push; then
