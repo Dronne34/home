@@ -14,7 +14,7 @@ EDITOR=vim
 # TERM=st
 
 export STERM=st
-export TERMINAL=alacritty
+export TERMINAL=st
 export EDITOR=nvim
 # export TERM=st-256color
 # export STERM=st
