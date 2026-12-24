@@ -14,7 +14,7 @@ EDITOR=vim
 # TERM=st
 
 export STERM=st
-export TERMINAL=st
+export TERMINAL=alacritty
 export EDITOR=nvim
 # export TERM=st-256color
 # export STERM=st
@@ -87,7 +87,12 @@ export LESS_TERMCAP_us=$'\e[1;4;32m'
 # export THEME_HISTFILE=~/.theme_history
 # [ -e "$THEME_HISTFILE" ] && ~/.local/shell/theme "$(~/.local/shell/theme -l|tail -n1)"
 
-export SUDO_PROMPT="PROCEED WITH CAUTION...PASSWORD: "
+# export SUDO_PROMPT="PROCEED WITH CAUTION...PASSWORD: "
+# export SUDO_PROMPT=$'\033[1;30;46m    SUDO \033[0m\033[36m\033[0m Parolă (%p): '
+export SUDO_PROMPT=$'\033[1;31m┃\033[0m \033[1;33m   PRIVILEGED ACCESS\033[0m \033[0;90m• user: %p\033[0m\n\033[1;31m┃\033[0m \033[1;36m Enter password ❯\033[0m '
+
+# export SUDO_PROMPT=$'\033[1;31m  [sudo]\033[0m \033[1;33mParolă\033[0m \033[0;90m(%p)\033[0m ❯ '
+
 #unset SUDO_PROMPT
 
 case ${TERM} in
@@ -123,3 +128,14 @@ export NNN_PLUG="y:.cbcp;o:fzopen;m:nmount;x:!chmod +x $nnn;t:preview-tui"
 export NNN_BMS="D:$HOME/Downloads;H:$HOME/"
 export NNN_FIFO="/tmp/nnn.fifo"
 # [ -z "$TMUX"  ] && { tmux attach || exec tmux new-session;}
+if [ "$TERM" = "linux" ]; then
+  echo -en "\e]P0282828" # negru (fundal)
+  echo -en "\e]P1cc241d" # rosu
+  echo -en "\e]P298971a" # verde
+  echo -en "\e]P3d79921" # galben
+  echo -en "\e]P4458588" # albastru
+  echo -en "\e]P5b16286" # magenta
+  echo -en "\e]P6689d6a" # cyan
+  echo -en "\e]P7a89984" # alb (text)
+  clear
+fi

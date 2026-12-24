@@ -9,6 +9,12 @@ HIST_STAMPS="mm/dd/yyyy"
 
 export EDITOR=nvim
 
+# export SUDO_PROMPT=$'\033[1;31m  [sudo]\033[0m \033[1;33mParolă\033[0m \033[0;90m(%p)\033[0m ❯ '
+# export SUDO_PROMPT=$'\033[1;30;46m    SUDO \033[0m\033[36m\033[0m Parolă (%p): '
+# export SUDO_PROMPT=$'\n\033[1;36m╭─[    AUTENTIFICARE ROOT ]\033[0m \033[0;90m(%p@%h)\033[0m\n\033[1;36m╰─\033[1;35m❯\033[0m \033[1;37mPassword:\033[0m '
+export SUDO_PROMPT=$'\033[1;31m┃\033[0m \033[1;33m   PRIVILEGED ACCESS\033[0m \033[0;90m• user: %p\033[0m\n\033[1;31m┃\033[0m \033[1;36m Enter password ❯\033[0m '
+
+
 # Istoric Zsh
 export HISTFILE=~/.histfile
 export HISTSIZE=1000000

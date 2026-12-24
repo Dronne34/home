@@ -55,25 +55,25 @@ XTerm.VT100.faceSize6: 14
 XTerm.VT100.faceSize7: 15
 
 
-! Dracula Xresources palette
-*.foreground: #ffffff
-*.background: #282A36
-*.color0:     #282A36
-*.color8:     #4D4D4D
-*.color1:     #FF5555
-*.color9:     #FF6E67
-*.color2:     #50FA7B
-*.color10:    #5AF78E
-*.color3:     #F1FA8C
-*.color11:    #F4F99D
-*.color4:     #47A8B8
-*.color12:    #CAA9FA
-*.color5:     #FF79C6
-*.color13:    #FF92D0
-*.color6:     #8BE9FD
-*.color14:    #9AEDFE
-*.color7:     #BFBFBF
-*.color15:    #E6E6E6
+! ! Dracula Xresources palette
+! *.foreground: #ffffff
+! *.background: #282A36
+! *.color0:     #282A36
+! *.color8:     #4D4D4D
+! *.color1:     #FF5555
+! *.color9:     #FF6E67
+! *.color2:     #50FA7B
+! *.color10:    #5AF78E
+! *.color3:     #F1FA8C
+! *.color11:    #F4F99D
+! *.color4:     #47A8B8
+! *.color12:    #CAA9FA
+! *.color5:     #FF79C6
+! *.color13:    #FF92D0
+! *.color6:     #8BE9FD
+! *.color14:    #9AEDFE
+! *.color7:     #BFBFBF
+! *.color15:    #E6E6E6
 
 Xcursor.theme:xcursor-breeze
 !URxvt.font: 9x15,xft:TerminessTTFNerdFontMono
@@ -126,7 +126,44 @@ urxvt*color15: #E8E8D3
 
 !! Dmenu
 dmenu.font : FantasqueSansMono Nerd Font:size=15
-dmenu.background : #353D4A
+dmenu.background : #40454E
 dmenu.foreground : #FFFFFF
 dmenu.selbackground : #005577
 dmenu.selforeground : #FFFFFF
+
+
+! Font & Ligatures
+
+! Culori Nordic (se potrivește cu nordic.nvim și Yazi)
+! Catppuccin Frappe pentru st
+St.bg:              #303446
+St.foreground:      #c6d0f5
+St.cursorColor:     #f2d5cf
+St.reverseCursor:   #737994
+St.visualbellcolor: #81c8be
+
+St.color0:          #51576d
+St.color1:          #e78284
+St.color2:          #a6d189
+St.color3:          #e5c890
+St.color4:          #8caaee
+St.color5:          #f4b8e4
+St.color6:          #81c8be
+St.color7:          #b5bfe2
+St.color8:          #626880
+St.color9:          #e78284
+St.color10:         #a6d189
+St.color11:         #e5c890
+St.color12:         #8caaee
+St.color13:         #f4b8e4
+St.color14:         #81c8be
+St.color15:         #a5adce
+
+st.alpha: 0.9
+st.alphaUnfocused: 0.8
+
+Nsxiv.window.background: #2B3039
+Nsxiv.window.foreground: #cccccc
+Nsxiv.bar.background: #2B3039
+Nsxiv.bar.foreground: #cccccc
+
